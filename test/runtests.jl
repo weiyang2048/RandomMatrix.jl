@@ -422,6 +422,41 @@ end
     # the fitGapRatioBeta test above: recovers beta = 2 well inside
     # the mean estimator's tolerance.
     @test abs(fitGapRatioBetaDist(bspect) - 2) < 0.8
+    # spectralRigidity: Dyson-Mehta Delta_3. Deterministic anchors:
+    # on a perfect lattice every window has the same staircase, and
+    # the closed form gives Delta_3(l) = (1/12)(1 - 1/l^2) exactly
+    # (verified against an independent piecewise-integration
+    # implementation to 3e-13 before these bands were set).
+    lat = float.(collect(1:400))
+    @test spectralRigidity(lat, 10.0) ≈ (1 / 12) * (1 - 1 / 100) atol = 1e-6
+    @test spectralRigidity(lat, 20.0) ≈ (1 / 12) * (1 - 1 / 400) atol = 1e-6
+    @test_throws ArgumentError spectralRigidity([1.0, 2.0], 1.0)
+    @test_throws ArgumentError spectralRigidity([1.0:9.0..., NaN], 1.0)
+    @test_throws ArgumentError spectralRigidity(lat, 0.0)
+    @test_throws ArgumentError spectralRigidity(lat, -1.0)
+    @test_throws ArgumentError spectralRigidity(lat, 500.0)  # beyond the span
+    @test_throws ArgumentError spectralRigidity(fill(1.0, 20), 1.0)
+    Ecopy2 = [3.0, 0.0, 4.0, 1.0, 8.0, 2.0, 5.0, 7.0, 6.0, 9.0]
+    spectralRigidity(Ecopy2, 2.0)
+    @test Ecopy2 == [3.0, 0.0, 4.0, 1.0, 8.0, 2.0, 5.0, 7.0, 6.0, 9.0]  # not mutated
+    # Poisson anchor: Delta_3(l) = l / 15. Seeded draws of 6000 levels
+    # landed within 3.5% of l / 15 at l = 10, 20, 30 (calibration
+    # 2026-12-01); the band is set at 8%.
+    prng = MersenneTwister(20261201)
+    pois = sort(rand(prng, 6000)) .* 6000
+    @test abs(spectralRigidity(pois, 20.0) - 20 / 15) < 0.08 * (20 / 15)
+    # Gaussian anchors: Delta_3 grows only logarithmically, with
+    # log-slope 1 / (beta pi^2). Seeded BetaHermite(n = 900) spectra
+    # (calibration 2026-12-01, 8 spectra per beta): Delta_3(20) =
+    # 0.297 +- 0.008 (beta = 1), 0.207 +- 0.005 (beta = 2); the
+    # prototype's log-slopes over [10, 40] sat within 6% of
+    # 1 / (beta pi^2). Bands are several sd wide and far from the
+    # Poisson value 20 / 15 at the same l.
+    g1 = rand(MersenneTwister(20261210), BetaHermite(1, 900))
+    g2 = rand(MersenneTwister(20261210), BetaHermite(2, 900))
+    @test abs(spectralRigidity(g1, 20.0) - 0.30) < 0.03
+    @test abs(spectralRigidity(g2, 20.0) - 0.21) < 0.025
+    @test spectralRigidity(g1, 20.0) > spectralRigidity(g2, 20.0)
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

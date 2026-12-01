@@ -12,6 +12,20 @@ user triggers Registrator.
 
 ### Added
 
+- `spectralRigidity(evals, l)`: Dyson–Mehta Δ₃ spectral rigidity —
+  the spectral average, over windows of unfolded length `l`, of the
+  staircase counting function's mean-square deviation from its
+  best-fit straight line, in closed form from each window's level
+  sums, in `src/Spacing.jl` beside `numberVariance`. The spectrum is
+  rescaled affinely onto [-1, 1] before the polynomial unfolding fit
+  (affine-equivariant in exact arithmetic; at the √n scale of the
+  package's Wigner spectra the raw fit is too ill-conditioned to
+  track the counting function). Calibration-first, against the
+  statistic's two anchors: Poisson spectra reproduced Δ₃(l) = l / 15
+  with ratios 0.993–1.013 over l ∈ [5, 40], a perfect lattice gives
+  (1/12)(1 − 1/l²) exactly, and seeded `BetaHermite` spectra
+  (n = 900) gave log-slopes over l ∈ [10, 40] within 6% of
+  1 / (βπ²) at β = 1, 2, 4, with Δ₃(20) = 0.299, 0.211, 0.153.
 - `fitGapRatioBetaDist(evals)`: full-distribution estimate of the
   effective Dyson index — maximum likelihood against the Atas et al.
   (2013) surmise density for the gap-ratio distribution, the

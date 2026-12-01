@@ -17,6 +17,20 @@ unfoldedSpacings
 numberVariance
 ```
 
+## Spectral rigidity
+
+The Dyson–Mehta $\Delta_3$ statistic is the integrated companion of
+the number variance: on each window of unfolded length $l$ it measures
+the mean-square deviation of the staircase counting function from its
+best-fit straight line. Uncorrelated (Poisson) levels give
+$\Delta_3(l) = l / 15$; rigid random-matrix spectra grow only
+logarithmically, $\Delta_3(l) \approx \frac{1}{\beta \pi^2} \log l +
+c_\beta$.
+
+```@docs
+spectralRigidity
+```
+
 ## Adjacent gap ratios
 
 The adjacent gap ratio $r_n = \min(s_n, s_{n+1}) / \max(s_n, s_{n+1})$
