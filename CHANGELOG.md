@@ -12,6 +12,19 @@ user triggers Registrator.
 
 ### Added
 
+- Curve overloads `spectralRigidity(evals, ls)` and
+  `numberVariance(evals, ls)`: each statistic evaluated over a vector
+  of interval lengths on one shared unfolding, returning
+  `(L, delta3, poisson)` / `(L, sigma2, poisson)` with the analytic
+  Poisson references (`L ./ 15` / `L`) alongside, in `src/Spacing.jl`.
+  Curve values agree exactly with the single-length calls.
+  Calibration-first: the seeded Poisson spectrum's Δ₃ curve ratios
+  to `L/15` are 0.998/0.984/0.992/0.996 at L = 5/10/20/30, a lattice
+  gives `(1/12)(1 − 1/L²)` at every L, and a seeded
+  `BetaHermite(1, 900)` curve has log-slope 0.107 against
+  `1/π² = 0.101`. The `numberVariance` curve shares the single-length
+  method's unfolding unchanged (including its conditioning limits at
+  large spectral scale), so no Poisson anchor is claimed for Σ².
 - `spectralRigidity(evals, l)`: Dyson–Mehta Δ₃ spectral rigidity —
   the spectral average, over windows of unfolded length `l`, of the
   staircase counting function's mean-square deviation from its

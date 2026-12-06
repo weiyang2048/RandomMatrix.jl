@@ -91,8 +91,12 @@ numberVariance(sort(randn(50)), 2.0)
 ```
 """
 function numberVariance(E::Array, l::Float64)
+    return _number_variance_unfolded(unfoldedeigvals(E), l)
+end
+
+# Number variance at `l` of an already-unfolded spectrum.
+function _number_variance_unfolded(E::Array, l::Float64)
     n = length(E)
-    E = unfoldedeigvals(E)
     stat = 0
     for (i, e) in enumerate(E)
         n_e_l = 0
@@ -109,6 +113,34 @@ function numberVariance(E::Array, l::Float64)
     end
 
     return stat / n
+end
+
+"""
+    numberVariance(E, ls::AbstractVector{<:Real})
+
+Number-variance curve of the spectrum `E` over the interval lengths
+`ls`: the spectrum is unfolded once (see [`unfoldedeigvals`](@ref))
+and [`numberVariance`](@ref) is evaluated at every `l in ls` on that
+shared unfolding, so `curve.sigma2[i] == numberVariance(E, ls[i])`
+exactly. Returns a NamedTuple `(L, sigma2, poisson)`, where
+`poisson = L` is the uncorrelated-levels reference
+``\\Sigma^2(l) = l`` against which the curve is read (rigid spectra
+grow only logarithmically). The single-length method's unfolding is
+used unchanged, including its conditioning limits at large spectral
+scale.
+
+# Examples
+```julia
+numberVariance(sort(randn(50)), [1.0, 2.0, 4.0])
+```
+"""
+function numberVariance(E::Array, ls::AbstractVector{<:Real})
+    L = collect(Float64, ls)
+    isempty(L) && throw(ArgumentError("numberVariance needs at least one interval length"))
+    all(isfinite, L) || throw(ArgumentError("numberVariance needs finite interval lengths"))
+    all(>(0), L) || throw(ArgumentError("numberVariance needs positive interval lengths"))
+    Eu = unfoldedeigvals(E)
+    return (L = L, sigma2 = [_number_variance_unfolded(Eu, l) for l in L], poisson = copy(L))
 end
 
 """
@@ -167,16 +199,28 @@ spectralRigidity(float.(collect(1:400)), 10.0)   # lattice: ≈ 1/12
 ```
 """
 function spectralRigidity(E::AbstractVector{<:Real}, l::Float64)
+    l > 0 || throw(ArgumentError("spectralRigidity needs a positive interval length, got $l"))
+    x = _rigidity_unfolded(E)
+    l <= x[end] - x[1] ||
+        throw(ArgumentError("interval length $l exceeds the unfolded spectral span"))
+    return _delta3_unfolded(x, l)
+end
+
+# Validate `E` and return its unfolded levels on the rescaled spectrum
+# (see the spectralRigidity docstring for why the rescaling is needed).
+function _rigidity_unfolded(E::AbstractVector{<:Real})
     n = length(E)
     n >= 10 || throw(ArgumentError("spectralRigidity needs at least 10 eigenvalues, got $n"))
     all(isfinite, E) || throw(ArgumentError("spectralRigidity needs finite eigenvalues"))
-    l > 0 || throw(ArgumentError("spectralRigidity needs a positive interval length, got $l"))
     raw = sort!(collect(Float64, E))
     lo, hi = raw[1], raw[end]
     hi > lo || throw(ArgumentError("spectralRigidity needs a non-degenerate spectrum"))
-    x = sort!(unfoldedeigvals(2 .* (raw .- (lo + hi) / 2) ./ (hi - lo)))
-    l <= x[end] - x[1] ||
-        throw(ArgumentError("interval length $l exceeds the unfolded spectral span"))
+    return sort!(unfoldedeigvals(2 .* (raw .- (lo + hi) / 2) ./ (hi - lo)))
+end
+
+# Dyson-Mehta Delta_3 at `l` of an already-unfolded spectrum `x`.
+function _delta3_unfolded(x::AbstractVector{Float64}, l::Float64)
+    n = length(x)
     det = l^4 / 12
     total = 0.0
     count = 0
@@ -203,6 +247,49 @@ function spectralRigidity(E::AbstractVector{<:Real}, l::Float64)
         count += 1
     end
     return total / count
+end
+
+"""
+    spectralRigidity(E, ls::AbstractVector{<:Real})
+
+Rigidity curve of the spectrum `E` over the interval lengths `ls`:
+the spectrum is unfolded once (the rescaled unfolding of the
+single-length method) and ``\\Delta_3`` is evaluated at every
+`l in ls` on that shared unfolding, so
+`curve.delta3[i] == spectralRigidity(E, ls[i])` exactly. Returns a
+NamedTuple `(L, delta3, poisson)`, where `poisson = L ./ 15` is the
+uncorrelated-levels reference ``\\Delta_3(l) = l / 15`` against which
+the curve is read; Gaussian ``\\beta``-ensemble curves grow only
+logarithmically, with slope ``1 / (\\beta \\pi^2)`` in ``\\log l``
+(see the single-length docstring for the seeded calibration of that
+slope). This is the form in which ``\\Delta_3`` is used as a
+diagnostic: its content is the `l`-dependence — linear for Poisson
+levels, logarithmic for rigid spectra — which no single-length call
+can show.
+
+Calibration (seeded, this implementation): the Poisson spectrum of
+the single-length calibration (6000 levels) gives curve ratios to
+`L ./ 15` of 0.998, 0.984, 0.992 and 0.996 at `L = 5, 10, 20, 30`;
+a perfect lattice gives `(1/12)(1 - 1/L^2)` at every `L`; a seeded
+`BetaHermite(1, 900)` spectrum gives the log-slope
+`(Δ₃(40) - Δ₃(10)) / log 4 = 0.107` against `1 / π² = 0.101`.
+
+# Examples
+```julia
+spectralRigidity(float.(collect(1:400)), [5.0, 10.0, 20.0])   # lattice: delta3 ≈ 1/12 at every L
+```
+"""
+function spectralRigidity(E::AbstractVector{<:Real}, ls::AbstractVector{<:Real})
+    L = collect(Float64, ls)
+    isempty(L) && throw(ArgumentError("spectralRigidity needs at least one interval length"))
+    all(isfinite, L) || throw(ArgumentError("spectralRigidity needs finite interval lengths"))
+    all(>(0), L) ||
+        throw(ArgumentError("spectralRigidity needs positive interval lengths, got $L"))
+    x = _rigidity_unfolded(E)
+    span = x[end] - x[1]
+    all(<=(span), L) ||
+        throw(ArgumentError("interval length exceeds the unfolded spectral span $span"))
+    return (L = L, delta3 = [_delta3_unfolded(x, l) for l in L], poisson = L ./ 15)
 end
 
 """

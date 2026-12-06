@@ -457,6 +457,36 @@ end
     @test abs(spectralRigidity(g1, 20.0) - 0.30) < 0.03
     @test abs(spectralRigidity(g2, 20.0) - 0.21) < 0.025
     @test spectralRigidity(g1, 20.0) > spectralRigidity(g2, 20.0)
+    # Rigidity / number-variance curves over an L grid (2026-12-05):
+    # one shared unfolding, exact agreement with the single-L calls.
+    # Calibration before bands (prototype, seeded as above): Poisson
+    # 6000 levels Δ₃/(L/15) = 0.998/0.984/0.992/0.996 at L = 5/10/20/30;
+    # GOE900 log-slope (Δ₃(40)-Δ₃(10))/log 4 = 0.107 vs 1/π² = 0.101.
+    Ls = [5.0, 10.0, 20.0, 30.0]
+    curv = spectralRigidity(pois, Ls)
+    @test curv.L == Ls && curv.poisson == Ls ./ 15
+    @test curv.delta3 == [spectralRigidity(pois, l) for l in Ls]
+    @test all(abs.(curv.delta3 ./ curv.poisson .- 1) .< 0.08)
+    latc = spectralRigidity(lat, [5.0, 10.0, 20.0])
+    @test latc.delta3 ≈ (1 / 12) .* (1 .- 1 ./ [25.0, 100.0, 400.0]) atol = 1e-6
+    gc = spectralRigidity(g1, [10.0, 40.0])
+    @test abs((gc.delta3[2] - gc.delta3[1]) / log(4) - 1 / pi^2) < 0.02
+    @test_throws ArgumentError spectralRigidity(lat, Float64[])
+    @test_throws ArgumentError spectralRigidity(lat, [10.0, -1.0])
+    @test_throws ArgumentError spectralRigidity(lat, [10.0, NaN])
+    @test_throws ArgumentError spectralRigidity(lat, [10.0, 500.0])
+    @test_throws ArgumentError spectralRigidity([1.0, 2.0], [1.0])
+    # numberVariance curve: shared unfolding, exact single-L agreement;
+    # deterministic small-lattice values (the single-L unfolding is
+    # unchanged, including its large-scale conditioning limits, so no
+    # Poisson anchor is claimed for Σ² here).
+    lat20 = float.(collect(1:20))
+    nvc = numberVariance(copy(lat20), [2.0, 4.0])
+    @test nvc.L == [2.0, 4.0] && nvc.poisson == [2.0, 4.0]
+    @test nvc.sigma2 == [numberVariance(copy(lat20), 2.0), numberVariance(copy(lat20), 4.0)]
+    @test nvc.sigma2 ≈ [1.7, 1.9]
+    @test_throws ArgumentError numberVariance(copy(lat20), Float64[])
+    @test_throws ArgumentError numberVariance(copy(lat20), [2.0, 0.0])
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

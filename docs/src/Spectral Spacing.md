@@ -31,6 +31,19 @@ c_\beta$.
 spectralRigidity
 ```
 
+Both statistics also have curve overloads — `spectralRigidity(E, ls)`
+and `numberVariance(E, ls)` evaluate over a vector of lengths on one
+shared unfolding and return the analytic Poisson reference
+($l / 15$ for $\Delta_3$, $l$ for $\Sigma^2$) alongside, since the
+diagnostic content is the curve's $l$-dependence: linear for Poisson
+levels, logarithmic for rigid spectra.
+
+```@example
+using RandomMatrix
+lat = float.(collect(1:400))
+spectralRigidity(lat, [5.0, 10.0, 20.0])   # lattice: Δ₃ ≈ 1/12 at every length
+```
+
 ## Adjacent gap ratios
 
 The adjacent gap ratio $r_n = \min(s_n, s_{n+1}) / \max(s_n, s_{n+1})$
