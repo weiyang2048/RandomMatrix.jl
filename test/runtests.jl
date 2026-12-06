@@ -477,16 +477,35 @@ end
     @test_throws ArgumentError spectralRigidity(lat, [10.0, 500.0])
     @test_throws ArgumentError spectralRigidity([1.0, 2.0], [1.0])
     # numberVariance curve: shared unfolding, exact single-L agreement;
-    # deterministic small-lattice values (the single-L unfolding is
-    # unchanged, including its large-scale conditioning limits, so no
-    # Poisson anchor is claimed for Σ² here).
+    # deterministic small-lattice values under the rescaled unfolding
+    # (shared with spectralRigidity since 2026-12-06; the pre-fix raw
+    # unfolding returned [1.7, 1.9] here).
     lat20 = float.(collect(1:20))
     nvc = numberVariance(copy(lat20), [2.0, 4.0])
     @test nvc.L == [2.0, 4.0] && nvc.poisson == [2.0, 4.0]
     @test nvc.sigma2 == [numberVariance(copy(lat20), 2.0), numberVariance(copy(lat20), 4.0)]
-    @test nvc.sigma2 ≈ [1.7, 1.9]
+    @test nvc.sigma2 ≈ [1.2, 2.2]
     @test_throws ArgumentError numberVariance(copy(lat20), Float64[])
     @test_throws ArgumentError numberVariance(copy(lat20), [2.0, 0.0])
+    # numberVariance Poisson anchor at scale (fix 2026-12-06): the raw
+    # unfolding returned Sigma^2 in the hundreds of thousands on this
+    # spectrum; the rescaled unfolding reproduces Sigma^2(L) = L with
+    # ratios 0.97/0.93/0.90/0.84 at L = 5/10/20/30 on Julia 1.13
+    # (calibration prototype, seeded as the Delta_3 anchor above) and
+    # 0.79 at L = 30 on Julia 1.10 — band 25% covers both.
+    for l in [5.0, 10.0, 20.0, 30.0]
+        @test abs(numberVariance(pois, l) / l - 1) < 0.25
+    end
+    # GOE separation at L = 20: Sigma^2 = 2.94 seeded (prototype),
+    # far under the Poisson value at the same L.
+    @test 0.5 < numberVariance(g1, 20.0) < 6.0
+    @test numberVariance(g1, 20.0) < numberVariance(pois, 20.0) / 4
+    @test_throws ArgumentError numberVariance(copy(lat20), 0.0)
+    @test_throws ArgumentError numberVariance(copy(lat20), -1.0)
+    @test_throws ArgumentError numberVariance(copy(lat20), NaN)
+    Ecopy3 = [3.0, 0.0, 4.0, 1.0, 8.0, 2.0, 5.0, 7.0, 6.0, 9.0]
+    numberVariance(Ecopy3, 2.0)
+    @test Ecopy3 == [3.0, 0.0, 4.0, 1.0, 8.0, 2.0, 5.0, 7.0, 6.0, 9.0]  # not mutated
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

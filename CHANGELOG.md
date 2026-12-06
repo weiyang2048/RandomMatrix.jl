@@ -22,9 +22,9 @@ user triggers Registrator.
   to `L/15` are 0.998/0.984/0.992/0.996 at L = 5/10/20/30, a lattice
   gives `(1/12)(1 − 1/L²)` at every L, and a seeded
   `BetaHermite(1, 900)` curve has log-slope 0.107 against
-  `1/π² = 0.101`. The `numberVariance` curve shares the single-length
-  method's unfolding unchanged (including its conditioning limits at
-  large spectral scale), so no Poisson anchor is claimed for Σ².
+  `1/π² = 0.101`. (The `numberVariance` curve's unfolding was the
+  single-length method's raw one at this entry's landing; the Fixed
+  entry below supersedes it.)
 - `spectralRigidity(evals, l)`: Dyson–Mehta Δ₃ spectral rigidity —
   the spectral average, over windows of unfolded length `l`, of the
   staircase counting function's mean-square deviation from its
@@ -114,6 +114,23 @@ user triggers Registrator.
 
 ### Fixed
 
+- `numberVariance` large-scale unfolding: the polynomial unfolding
+  fit is now taken on the spectrum rescaled affinely onto [-1, 1]
+  (the conditioning fix `spectralRigidity` already used), via a
+  shared `_rescaled_unfolded` core. The raw fit was too
+  ill-conditioned to track the counting function at scale: a seeded
+  Poisson spectrum of 6000 levels returned Σ² in the hundreds of
+  thousands instead of ≈ L, and even n = 100–400 spectra read
+  5–350× high. Behavior-changing by design: seeded Poisson(6000)
+  Σ²(L)/L is now 0.97/0.93/0.90/0.84 at L = 5/10/20/30 (0.79 at
+  L = 30 on Julia 1.10; the residual deficit is the degree-10
+  unfolding absorbing long fluctuations; at n = 300 the ratios are
+  0.61–0.74), a seeded
+  `BetaHermite(1, 900)` gives Σ²(20) = 2.94 against the Poisson 18.0,
+  and the 20-point lattice values move from [1.7, 1.9] to [1.2, 2.2].
+  `numberVariance` also no longer mutates its input (the raw
+  `unfoldedeigvals` sorted it in place) and validates its interval
+  length, as the curve method already did.
 - `BetaLaguerre` hard-edge fix: `_beta_laguerre_tridiagonal` paired
   the BB' diagonal with the B'B off-diagonal, so the assembled
   tridiagonal was neither Gram matrix. The bulk and the soft edge

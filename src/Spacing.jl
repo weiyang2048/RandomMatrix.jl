@@ -83,7 +83,23 @@ eigenvalues within distance ``l/2`` of ``e``. The return value is the
 spectral average of ``(n_e(l) - l)^2`` — the empirical analogue of
 ``\\Sigma^2(l) = \\langle (n(l) - \\langle n(l)\\rangle)^2 \\rangle``,
 which grows only logarithmically in ``l`` for rigid (random-matrix)
-spectra and linearly for uncorrelated (Poisson) spectra.
+spectra and linearly for uncorrelated (Poisson) spectra. `E` is not
+mutated.
+
+The spectrum is rescaled affinely onto ``[-1, 1]`` before the
+polynomial unfolding fit, as in [`spectralRigidity`](@ref): the fit
+is affine-equivariant in exact arithmetic, but at large spectral
+scale the raw Vandermonde system is too ill-conditioned for the fit
+to track the counting function — before this rescaling, a Poisson
+spectrum of 6000 levels returned ``\\Sigma^2`` in the hundreds of
+thousands instead of ``\\approx l``. Calibration (seeded, this
+implementation): Poisson spectra of 6000 levels reproduced
+``\\Sigma^2(l) = l`` with ratios 0.97, 0.93, 0.90 and 0.84 at
+``l = 5, 10, 20, 30`` (the ``l = 30`` ratio reads 0.79 on
+Julia 1.10); at ``n = 300`` the ratios fall to 0.61–0.74,
+because the degree-10 unfolding absorbs fluctuations on scales
+``\\gtrsim n / 10`` — read ``\\Sigma^2`` comparatively at moderate
+``n``, as with any polynomial unfolding.
 
 # Examples
 ```julia
@@ -91,7 +107,23 @@ numberVariance(sort(randn(50)), 2.0)
 ```
 """
 function numberVariance(E::Array, l::Float64)
-    return _number_variance_unfolded(unfoldedeigvals(E), l)
+    (isfinite(l) && l > 0) ||
+        throw(ArgumentError("numberVariance needs a positive finite interval length, got $l"))
+    return _number_variance_unfolded(_rescaled_unfolded(E), l)
+end
+
+# Copy `E`, validate it, and return its unfolded levels with the
+# polynomial fit taken on the spectrum rescaled affinely onto
+# [-1, 1] — the conditioning fix shared by numberVariance and
+# spectralRigidity (see their docstrings).
+function _rescaled_unfolded(E)
+    raw = sort!(collect(Float64, E))
+    length(raw) >= 2 ||
+        throw(ArgumentError("a spectrum needs at least 2 eigenvalues, got $(length(raw))"))
+    all(isfinite, raw) || throw(ArgumentError("a spectrum needs finite eigenvalues"))
+    lo, hi = raw[1], raw[end]
+    hi > lo || throw(ArgumentError("a spectrum needs a non-degenerate span"))
+    return sort!(unfoldedeigvals(2 .* (raw .- (lo + hi) / 2) ./ (hi - lo)))
 end
 
 # Number variance at `l` of an already-unfolded spectrum.
@@ -125,9 +157,8 @@ shared unfolding, so `curve.sigma2[i] == numberVariance(E, ls[i])`
 exactly. Returns a NamedTuple `(L, sigma2, poisson)`, where
 `poisson = L` is the uncorrelated-levels reference
 ``\\Sigma^2(l) = l`` against which the curve is read (rigid spectra
-grow only logarithmically). The single-length method's unfolding is
-used unchanged, including its conditioning limits at large spectral
-scale.
+grow only logarithmically). The shared unfolding is the
+single-length method's rescaled one (see [`numberVariance`](@ref)).
 
 # Examples
 ```julia
@@ -139,7 +170,7 @@ function numberVariance(E::Array, ls::AbstractVector{<:Real})
     isempty(L) && throw(ArgumentError("numberVariance needs at least one interval length"))
     all(isfinite, L) || throw(ArgumentError("numberVariance needs finite interval lengths"))
     all(>(0), L) || throw(ArgumentError("numberVariance needs positive interval lengths"))
-    Eu = unfoldedeigvals(E)
+    Eu = _rescaled_unfolded(E)
     return (L = L, sigma2 = [_number_variance_unfolded(Eu, l) for l in L], poisson = copy(L))
 end
 
@@ -213,9 +244,9 @@ function _rigidity_unfolded(E::AbstractVector{<:Real})
     n >= 10 || throw(ArgumentError("spectralRigidity needs at least 10 eigenvalues, got $n"))
     all(isfinite, E) || throw(ArgumentError("spectralRigidity needs finite eigenvalues"))
     raw = sort!(collect(Float64, E))
-    lo, hi = raw[1], raw[end]
-    hi > lo || throw(ArgumentError("spectralRigidity needs a non-degenerate spectrum"))
-    return sort!(unfoldedeigvals(2 .* (raw .- (lo + hi) / 2) ./ (hi - lo)))
+    raw[end] > raw[1] ||
+        throw(ArgumentError("spectralRigidity needs a non-degenerate spectrum"))
+    return _rescaled_unfolded(E)
 end
 
 # Dyson-Mehta Delta_3 at `l` of an already-unfolded spectrum `x`.
