@@ -127,7 +127,9 @@ user triggers Registrator.
   unfolding absorbing long fluctuations; at n = 300 the ratios are
   0.61–0.74), a seeded
   `BetaHermite(1, 900)` gives Σ²(20) = 2.94 against the Poisson 18.0,
-  and the 20-point lattice values move from [1.7, 1.9] to [1.2, 2.2].
+  and the 20-point lattice values stay O(1) (they are fit-sensitive
+  at n = 20 — 0.5–2.2 across Julia builds — so the tests bound them
+  rather than pinning them).
   `numberVariance` also no longer mutates its input (the raw
   `unfoldedeigvals` sorted it in place) and validates its interval
   length, as the curve method already did.
