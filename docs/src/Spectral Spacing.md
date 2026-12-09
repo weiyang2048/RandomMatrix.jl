@@ -87,6 +87,27 @@ E = rand(MersenneTwister(42), BetaHermite(2, 200))
 meanGapRatio(E[41:160])   # bulk of a GUE spectrum: near the 0.5996 anchor
 ```
 
+## Eigenvector delocalization
+
+The statistics above consume a spectrum; the inverse participation
+ratio consumes eigenvectors. For a unit vector $v$,
+$\mathrm{IPR}(v) = \sum_i |v_i|^4$ lies in $[1/n, 1]$: $1$ for a
+coordinate vector (localized), $1/n$ for a flat vector (extended).
+Haar eigenvectors average exactly $3/(n+2)$ (real) and $2/(n+1)$
+(complex) at finite $n$; a mean well above those anchors signals
+localization (Porter & Thomas 1956; Mirlin 2000).
+
+```@docs
+inverseParticipationRatio
+```
+
+```@example
+using RandomMatrix, LinearAlgebra, Random
+F = eigen((A = randn(MersenneTwister(42), 60, 60); (A + A') / 2))
+round.(inverseParticipationRatio(F.vectors)[1:3], digits=4)   # near 3/62 ≈ 0.048
+```
+
+
 ## Spectral form factor
 
 The spectral form factor is the dynamical companion of the spacing

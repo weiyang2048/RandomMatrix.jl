@@ -509,6 +509,43 @@ end
     Ecopy3 = [3.0, 0.0, 4.0, 1.0, 8.0, 2.0, 5.0, 7.0, 6.0, 9.0]
     numberVariance(Ecopy3, 2.0)
     @test Ecopy3 == [3.0, 0.0, 4.0, 1.0, 8.0, 2.0, 5.0, 7.0, 6.0, 9.0]  # not mutated
+    # inverseParticipationRatio: exact deterministic anchors
+    @test inverseParticipationRatio([1.0, 0.0, 0.0]) == 1.0
+    @test inverseParticipationRatio(ones(4)) == 0.25
+    @test inverseParticipationRatio([3.0, 4.0]) ≈ 0.5392 atol = 1e-12
+    @test inverseParticipationRatio(3.7 .* [0.6, 0.8]) ≈ inverseParticipationRatio([0.6, 0.8])
+    @test inverseParticipationRatio([1.0 + 0im, 0.0 + 0im]) == 1.0
+    @test inverseParticipationRatio(ones(ComplexF64, 4) ./ 2) ≈ 0.25
+    @test inverseParticipationRatio([1.0 0.0; 0.0 1.0; 0.0 0.0]) == [1.0, 1.0]
+    @test inverseParticipationRatio(hcat(ones(4), [1.0, 0.0, 0.0, 0.0])) ≈ [0.25, 1.0]
+    @test_throws ArgumentError inverseParticipationRatio(Float64[])
+    @test_throws ArgumentError inverseParticipationRatio([0.0, 0.0])
+    @test_throws ArgumentError inverseParticipationRatio([1.0, NaN])
+    @test_throws ArgumentError inverseParticipationRatio([1.0, Inf])
+    # Seeded Haar calibration (bands from the prototype, seed 20261208):
+    # exact finite-n means are 3/(n+2) real and 2/(n+1) complex.
+    irng = MersenneTwister(20261208)
+    for (n, anchorv) in ((50, 3 / 52), (200, 3 / 202))
+        vals = Float64[]
+        for _ in 1:200
+            Q = Matrix(qr(randn(irng, n, n)).Q)
+            append!(vals, inverseParticipationRatio(Q))
+        end
+        @test abs(mean(vals) - anchorv) < 0.05 * anchorv
+    end
+    vals = Float64[]
+    for _ in 1:200
+        Q = Matrix(qr(randn(irng, ComplexF64, 50, 50)).Q)
+        append!(vals, inverseParticipationRatio(Q))
+    end
+    @test abs(mean(vals) - 2 / 51) < 0.05 * (2 / 51)
+    # GOE eigenvectors sit at the real Haar anchor.
+    gvals = Float64[]
+    for _ in 1:100
+        A2 = randn(irng, 100, 100); A2 = (A2 + A2') / 2
+        append!(gvals, inverseParticipationRatio(eigen(A2).vectors))
+    end
+    @test abs(mean(gvals) - 3 / 102) < 0.05 * (3 / 102)
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

@@ -12,6 +12,13 @@ user triggers Registrator.
 
 ### Added
 
+- `inverseParticipationRatio(v)` / `inverseParticipationRatio(V)`:
+  eigenvector delocalization diagnostic in `src/Spacing.jl` — IPR
+  ``\sum_i |v_i|^4 / (\sum_i |v_i|^2)^2`` per vector or per matrix
+  column, in `[1/n, 1]`, scale-invariant. Calibration-first: seeded
+  Haar means match the exact finite-`n` anchors `3/(n + 2)` (real)
+  and `2/(n + 1)` (complex); GOE eigenvectors match `3/102` at
+  `n = 100`. Sources: Porter & Thomas (1956); Mirlin (2000).
 - Curve overloads `spectralRigidity(evals, ls)` and
   `numberVariance(evals, ls)`: each statistic evaluated over a vector
   of interval lengths on one shared unfolding, returning
