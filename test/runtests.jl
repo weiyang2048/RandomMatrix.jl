@@ -546,6 +546,44 @@ end
         append!(gvals, inverseParticipationRatio(eigen(A2).vectors))
     end
     @test abs(mean(gvals) - 3 / 102) < 0.05 * (3 / 102)
+    # participationEntropy: exact deterministic anchors
+    @test participationEntropy([1.0, 0.0, 0.0]) == 0.0
+    @test participationEntropy(ones(4)) ≈ log(4) atol = 1e-12
+    @test participationEntropy([3.0, 4.0]) ≈ -(0.36 * log(0.36) + 0.64 * log(0.64)) atol = 1e-12
+    @test participationEntropy(3.7 .* [0.6, 0.8]) ≈ participationEntropy([0.6, 0.8])
+    @test participationEntropy([1.0 + 0im, 0.0 + 0im]) == 0.0
+    @test participationEntropy(ones(ComplexF64, 4) ./ 2) ≈ log(4) atol = 1e-12
+    @test participationEntropy([1.0 0.0; 0.0 1.0; 0.0 0.0]) == [0.0, 0.0]
+    @test participationEntropy(hcat(ones(4), [1.0, 0.0, 0.0, 0.0])) ≈ [log(4), 0.0]
+    @test_throws ArgumentError participationEntropy(Float64[])
+    @test_throws ArgumentError participationEntropy([0.0, 0.0])
+    @test_throws ArgumentError participationEntropy([1.0, NaN])
+    @test_throws ArgumentError participationEntropy([1.0, Inf])
+    # Seeded Haar calibration (bands from the prototype, seed 20261211):
+    # exact finite-n means are psi(n/2+1)-psi(3/2) real, psi(n+1)-psi(2)
+    # complex; numeric anchors 3.2023 / 4.5737 (real n=50/200), 3.4992
+    # (complex n=50), 3.8855 (GOE n=100).
+    prng = MersenneTwister(20261211)
+    for (n, anchorv) in ((50, 3.202252538873397), (200, 4.5736718787595105))
+        vals = Float64[]
+        for _ in 1:200
+            Q = Matrix(qr(randn(prng, n, n)).Q)
+            append!(vals, participationEntropy(Q))
+        end
+        @test abs(mean(vals) - anchorv) < 0.02 * anchorv
+    end
+    vals = Float64[]
+    for _ in 1:200
+        Q = Matrix(qr(randn(prng, ComplexF64, 50, 50)).Q)
+        append!(vals, participationEntropy(Q))
+    end
+    @test abs(mean(vals) - 3.499205338329425) < 0.02 * 3.499205338329425
+    gvals = Float64[]
+    for _ in 1:100
+        A2 = randn(prng, 100, 100); A2 = (A2 + A2') / 2
+        append!(gvals, participationEntropy(eigen(A2).vectors))
+    end
+    @test abs(mean(gvals) - 3.885499699449315) < 0.02 * 3.885499699449315
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

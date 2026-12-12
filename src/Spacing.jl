@@ -1,4 +1,4 @@
-export wignersurmise, unfoldedeigvals, unfoldedSpacings, numberVariance, spectralRigidity, gapRatios, meanGapRatio, fitGapRatioBeta, fitGapRatioBetaCI, fitGapRatioBetaDist, inverseParticipationRatio
+export wignersurmise, unfoldedeigvals, unfoldedSpacings, numberVariance, spectralRigidity, gapRatios, meanGapRatio, fitGapRatioBeta, fitGapRatioBetaCI, fitGapRatioBetaDist, inverseParticipationRatio, participationEntropy
 
 """
 ```julia
@@ -713,4 +713,56 @@ end
 
 function inverseParticipationRatio(V::AbstractMatrix{<:Number})
     return [inverseParticipationRatio(view(V, :, j)) for j in axes(V, 2)]
+end
+
+"""
+    participationEntropy(v)
+    participationEntropy(V)
+
+Participation entropy of a vector `v`: with weights
+``w_i = |v_i|^2 / \\sum_j |v_j|^2``,
+
+```math
+S(v) = -\\sum_i w_i \\log w_i,
+```
+
+in ``[0, \\log n]`` for `v` of length `n`: a coordinate vector gives `0`
+(fully localized), a flat vector gives the ceiling `log n` (fully
+extended), and the value is invariant under rescaling of `v`, so `v`
+need not be normalized. `exp(S)` is the effective number of occupied
+components. For a matrix `V`, returns the entropy of each column.
+
+This is the Shannon (Rényi-1) companion of
+[`inverseParticipationRatio`](@ref) (the Rényi-2 case): the entropy is
+less dominated by the largest component, so the pair separates "one big
+component" from "broadly spread" localization that a single IPR value
+conflates. For Haar-distributed eigenvectors the mean is exact at
+finite `n`, in digamma form: ``\\psi(n/2 + 1) - \\psi(3/2)`` in the real
+case and ``\\psi(n + 1) - \\psi(2)`` in the complex case, both below
+``\\log n`` by a constant (real: ``\\log n - 0.7296\\ldots``; complex:
+``\\log n - 0.4228\\ldots``).
+Sources: Porter & Thomas, Phys. Rev. 104, 483 (1956); Mirlin, Phys.
+Rep. 326, 259 (2000). Calibration (seeded, before test bands): real
+Haar means 3.2015 and 4.5737 at `n = 50, 200` against the exact
+3.2023 and 4.5737; complex Haar 3.4994 against 3.4992 at `n = 50`;
+GOE eigenvectors 3.8855 against 3.8855 at `n = 100`.
+
+# Examples
+```julia
+participationEntropy([1.0, 0.0, 0.0])   # 0.0: localized
+participationEntropy(ones(4))           # log(4) ≈ 1.386: flat
+```
+"""
+function participationEntropy(v::AbstractVector{<:Number})
+    isempty(v) && throw(ArgumentError("vector must be nonempty"))
+    all(isfinite, v) || throw(ArgumentError("vector must contain only finite values"))
+    w = abs2.(v)
+    s2 = sum(w)
+    s2 > 0 || throw(ArgumentError("vector must be nonzero"))
+    p = w ./ s2
+    return -sum(pi -> pi > 0 ? pi * log(pi) : zero(pi), p)
+end
+
+function participationEntropy(V::AbstractMatrix{<:Number})
+    return [participationEntropy(view(V, :, j)) for j in axes(V, 2)]
 end

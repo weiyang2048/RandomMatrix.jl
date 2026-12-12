@@ -12,6 +12,15 @@ user triggers Registrator.
 
 ### Added
 
+- `participationEntropy(v)` / `participationEntropy(V)`: the Shannon
+  (Rényi-1) companion of `inverseParticipationRatio` in
+  `src/Spacing.jl` — ``S = -\\sum_i w_i \\log w_i`` over the weights
+  ``w_i = |v_i|^2 / \\sum_j |v_j|^2``, per vector or per matrix column,
+  in `[0, log n]`, scale-invariant; `exp(S)` is the effective number
+  of occupied components. Calibration-first: seeded Haar means match
+  the exact finite-`n` digamma anchors `ψ(n/2 + 1) − ψ(3/2)` (real)
+  and `ψ(n + 1) − ψ(2)` (complex) to ≤ 0.03%; GOE eigenvectors match
+  at `n = 100`. Sources: Porter & Thomas (1956); Mirlin (2000).
 - `inverseParticipationRatio(v)` / `inverseParticipationRatio(V)`:
   eigenvector delocalization diagnostic in `src/Spacing.jl` — IPR
   ``\sum_i |v_i|^4 / (\sum_i |v_i|^2)^2`` per vector or per matrix

@@ -107,6 +107,26 @@ F = eigen((A = randn(MersenneTwister(42), 60, 60); (A + A') / 2))
 round.(inverseParticipationRatio(F.vectors)[1:3], digits=4)   # near 3/62 ≈ 0.048
 ```
 
+Its Shannon companion is the participation entropy
+$S(v) = -\sum_i w_i \log w_i$ over the weights $w_i = |v_i|^2$, in
+$[0, \log n]$: $0$ for a coordinate vector, $\log n$ for a flat
+vector, with $\exp(S)$ the effective number of occupied components.
+The IPR is the Rényi-2 case and the entropy the Rényi-1 case; the
+entropy is less dominated by the largest component, so the pair
+separates "one big component" from "broadly spread" localization.
+Haar eigenvectors average exactly $\psi(n/2+1) - \psi(3/2)$ (real)
+and $\psi(n+1) - \psi(2)$ (complex) at finite $n$.
+
+```@docs
+participationEntropy
+```
+
+```@example
+using RandomMatrix, LinearAlgebra, Random
+F = eigen((A = randn(MersenneTwister(42), 60, 60); (A + A') / 2))
+round.(participationEntropy(F.vectors)[1:3], digits=4)   # near ψ(31) − ψ(3/2) ≈ 3.381
+```
+
 
 ## Spectral form factor
 
