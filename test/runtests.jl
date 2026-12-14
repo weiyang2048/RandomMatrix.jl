@@ -584,6 +584,50 @@ end
         append!(gvals, participationEntropy(eigen(A2).vectors))
     end
     @test abs(mean(gvals) - 3.885499699449315) < 0.02 * 3.885499699449315
+    # renyiParticipationEntropy: exact deterministic anchors and the
+    # exact per-vector identities S_1 == participationEntropy,
+    # S_2 == -log(IPR), S_0 == log(support size).
+    rv = [0.3, -0.5, 0.8, 0.1, 0.0]
+    @test renyiParticipationEntropy([1.0, 0.0, 0.0], 2.0) == 0.0
+    @test renyiParticipationEntropy(rv, 0) ≈ log(4)
+    @test renyiParticipationEntropy(rv, 1) ≈ participationEntropy(rv)
+    @test renyiParticipationEntropy(rv, 2) ≈ -log(inverseParticipationRatio(rv))
+    @test renyiParticipationEntropy(ones(7), 0.5) ≈ log(7) atol = 1e-12
+    @test renyiParticipationEntropy(ones(7), 3) ≈ log(7) atol = 1e-12
+    @test renyiParticipationEntropy(3.7 .* rv, 1.5) ≈ renyiParticipationEntropy(rv, 1.5)
+    @test issorted([renyiParticipationEntropy(rv, q) for q in (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0)], rev = true)
+    @test renyiParticipationEntropy([1.0 + 0im, 0.0 + 0im], 1.5) == 0.0
+    @test renyiParticipationEntropy(hcat(ones(4), [1.0, 0.0, 0.0, 0.0]), 2) ≈ [log(4), 0.0]
+    @test_throws ArgumentError renyiParticipationEntropy(Float64[], 1.5)
+    @test_throws ArgumentError renyiParticipationEntropy([0.0, 0.0], 1.5)
+    @test_throws ArgumentError renyiParticipationEntropy([1.0, NaN], 1.5)
+    @test_throws ArgumentError renyiParticipationEntropy([1.0, 1.0], -0.5)
+    @test_throws ArgumentError renyiParticipationEntropy([1.0, 1.0], Inf)
+    @test_throws ArgumentError renyiParticipationEntropy([1.0, 1.0], NaN)
+    # Seeded Haar calibration (bands from the prototype, seed 20261213):
+    # E[sum w^q] matched its exact Dirichlet Gamma anchors to <= 0.1%
+    # at q = 0.5/1.5/3; mean S_q anchors 3.4692/3.0149/2.6736 (real
+    # n=50), 4.8489/4.3727/3.9834 (real n=200), 3.6750/3.3577/3.0745
+    # (complex n=50).
+    rrng = MersenneTwister(20261213)
+    for (n, anchors) in ((50, (3.4692, 3.0149, 2.6736)), (200, (4.8489, 4.3727, 3.9834)))
+        for (q, anchorv) in zip((0.5, 1.5, 3.0), anchors)
+            vals = Float64[]
+            for _ in 1:100
+                Q = Matrix(qr(randn(rrng, n, n)).Q)
+                append!(vals, renyiParticipationEntropy(Q, q))
+            end
+            @test abs(mean(vals) - anchorv) < 0.02 * anchorv
+        end
+    end
+    for (q, anchorv) in zip((0.5, 1.5, 3.0), (3.6750, 3.3577, 3.0745))
+        vals = Float64[]
+        for _ in 1:100
+            Q = Matrix(qr(randn(rrng, ComplexF64, 50, 50)).Q)
+            append!(vals, renyiParticipationEntropy(Q, q))
+        end
+        @test abs(mean(vals) - anchorv) < 0.02 * anchorv
+    end
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

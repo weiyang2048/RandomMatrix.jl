@@ -127,6 +127,28 @@ F = eigen((A = randn(MersenneTwister(42), 60, 60); (A + A') / 2))
 round.(participationEntropy(F.vectors)[1:3], digits=4)   # near ψ(31) − ψ(3/2) ≈ 3.381
 ```
 
+Both are cases of the Rényi family
+$S_q(v) = \log \sum_i w_i^q \,/\, (1 - q)$: the entropy is the
+$q = 1$ limit, $S_2 = -\log \mathrm{IPR}$, $S_0$ counts the
+support, and $S_q$ is nonincreasing in $q$, with larger $q$
+weighting the largest components more heavily. The
+$q$-dependence itself — the multifractal spectrum — is what
+distinguishes fractal eigenvectors at a critical point from both
+extended and localized ones (Mirlin 2000; Evers & Mirlin 2008).
+For Haar eigenvectors $E[\sum_i w_i^q]$ is closed form in Gamma
+functions (the weights are Dirichlet), which anchors the family's
+calibration at every $q$.
+
+```@docs
+renyiParticipationEntropy
+```
+
+```@example
+using RandomMatrix, LinearAlgebra, Random
+F = eigen((A = randn(MersenneTwister(42), 60, 60); (A + A') / 2))
+round.(renyiParticipationEntropy(F.vectors, 2)[1:3], digits=4)   # S_2 = −log IPR, near log(62/3) ≈ 3.03
+```
+
 
 ## Spectral form factor
 

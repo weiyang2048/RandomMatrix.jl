@@ -12,6 +12,19 @@ user triggers Registrator.
 
 ### Added
 
+- `renyiParticipationEntropy(v, q)` / `renyiParticipationEntropy(V, q)`:
+  the Rényi participation spectrum in `src/Spacing.jl` —
+  ``S_q = \log \sum_i w_i^q / (1 - q)`` over the weights
+  ``w_i = |v_i|^2 / \sum_j |v_j|^2``, per vector or per matrix column,
+  in `[0, log n]`, nonincreasing in `q`, scale-invariant. It is the
+  one-parameter family whose `q = 1` limit is `participationEntropy`
+  (delegated to exactly) and whose `q = 2` case is
+  ``-\log`` `inverseParticipationRatio`; `q = 0` counts the support.
+  Calibration-first: the exact Dirichlet Gamma anchors for
+  ``E[\sum_i w_i^q]`` matched seeded Haar draws to ≤ 0.1% at
+  `q = 0.5, 1.5, 3` (real `n = 50, 200`; complex `n = 50`), and the
+  exact per-vector identities at `q = 0, 1, 2` are pinned in tests.
+  Sources: Mirlin (2000); Evers & Mirlin (2008).
 - `participationEntropy(v)` / `participationEntropy(V)`: the Shannon
   (Rényi-1) companion of `inverseParticipationRatio` in
   `src/Spacing.jl` — ``S = -\\sum_i w_i \\log w_i`` over the weights
