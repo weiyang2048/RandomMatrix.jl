@@ -164,6 +164,7 @@ against a single large component, which the IPR catches directly.
 
 ```@docs
 porterThomasTest
+pooledPorterThomasTest
 ```
 
 ```@example

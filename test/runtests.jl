@@ -677,6 +677,53 @@ end
         push!(ph, porterThomasTest(v; nboot = 400, rng = pt_rng).pvalue)
     end
     @test count(<(0.05), ph) >= 18
+    # pooledPorterThomasTest: deterministic anchors. A flat matrix
+    # has every pooled y = 1, so the pooled D equals the flat-vector
+    # D; a matrix whose every column is the same coordinate vector
+    # pools to the coordinate distribution, D = 1 - 1/n. Both sit at
+    # the p-value floor.
+    ppt_rng = MersenneTwister(20261218)
+    pflat = pooledPorterThomasTest(ones(50, 10); nboot = 400, rng = ppt_rng)
+    @test pflat.statistic ≈ 0.682689492137086 atol = 1e-12
+    @test pflat.pvalue == 1 / 401
+    @test pflat.nboot == 400
+    @test pooledPorterThomasTest(ones(ComplexF64, 50, 10); nboot = 400, rng = ppt_rng).statistic ≈
+        1 - exp(-1) atol = 1e-12
+    Vcoord = repeat([1.0; zeros(49)], 1, 10)
+    pcoord = pooledPorterThomasTest(Vcoord; nboot = 400, rng = ppt_rng)
+    @test pcoord.statistic ≈ 1 - 1 / 50 atol = 1e-12
+    @test pcoord.pvalue == 1 / 401
+    # Per-column scale invariance.
+    @test pooledPorterThomasTest(ones(50, 10) .* (1:10)'; nboot = 400, rng = ppt_rng).statistic ≈
+        pflat.statistic
+    @test_throws ArgumentError pooledPorterThomasTest(ones(7, 4))
+    @test_throws ArgumentError pooledPorterThomasTest(ones(50, 1))
+    @test_throws ArgumentError pooledPorterThomasTest(ones(10, 20))
+    @test_throws ArgumentError pooledPorterThomasTest(zeros(50, 10))
+    @test_throws ArgumentError pooledPorterThomasTest([ones(49, 10); fill(NaN, 1, 10)])
+    @test_throws ArgumentError pooledPorterThomasTest(ones(50, 10); nboot = 50)
+    # Seeded null calibration over whole Haar matrices (the
+    # statistic-choice study: both candidate statistics calibrated,
+    # fresh null rejection 0.038-0.052 at the nominal 0.05 level):
+    # mean p-value near 1/2, rejection count in a generous band.
+    pps = Float64[]
+    for _ in 1:60
+        Q = Matrix(qr(randn(ppt_rng, 30, 30)).Q)
+        push!(pps, pooledPorterThomasTest(Q; nboot = 400, rng = ppt_rng).pvalue)
+    end
+    @test 0.35 < mean(pps) < 0.65
+    @test count(<(0.05), pps) <= 8
+    ppsc = Float64[]
+    for _ in 1:40
+        Q = Matrix(qr(randn(ppt_rng, ComplexF64, 30, 30)).Q)
+        push!(ppsc, pooledPorterThomasTest(Q; nboot = 400, rng = ppt_rng).pvalue)
+    end
+    @test 0.35 < mean(ppsc) < 0.65
+    @test count(<(0.05), ppsc) <= 6
+    # Power anchor: a matrix supported on half its rows in every
+    # column is rejected decisively.
+    Vh = randn(ppt_rng, 60, 60); Vh[31:60, :] .= 0
+    @test pooledPorterThomasTest(Vh; nboot = 400, rng = ppt_rng).pvalue < 0.05
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

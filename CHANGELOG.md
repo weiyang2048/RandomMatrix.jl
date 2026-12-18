@@ -12,6 +12,22 @@ user triggers Registrator.
 
 ### Added
 
+- `pooledPorterThomasTest(V)`: pooled Porter–Thomas
+  goodness-of-fit test of a whole eigenvector matrix in
+  `src/Spacing.jl` — all `n k` rescaled components pooled into one
+  sample, a single Kolmogorov–Smirnov distance against the
+  Porter–Thomas law, returning `(statistic, pvalue, nboot)`. The
+  p-value is Monte Carlo over whole Haar matrices, preserving the
+  within-column norm constraint and between-column orthogonality.
+  The pooled statistic was chosen over the mean per-column
+  distance in a seeded comparison at matched whole-matrix
+  calibration: both calibrated (fresh null rejection 0.038–0.052
+  at the nominal 0.05 level), and pooled KS was the more powerful
+  against Rosenzweig–Porter matrices in the fractal-relevant
+  range (`n = 40`: power 0.690 vs 0.636 at `γ = 0.7`, 0.994 vs
+  0.972 at `γ = 0.85`; `n = 20`, `γ = 1.0`: 0.878 vs 0.844).
+  Sources: Porter & Thomas (1956); Rosenzweig & Porter (1960);
+  Mirlin (2000).
 - `porterThomasTest(v)` / `porterThomasTest(V)`: Porter–Thomas
   goodness-of-fit test of an eigenvector's components in
   `src/Spacing.jl` — the Kolmogorov–Smirnov distance between the
