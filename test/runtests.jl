@@ -628,6 +628,55 @@ end
         end
         @test abs(mean(vals) - anchorv) < 0.02 * anchorv
     end
+    # porterThomasTest: exact deterministic anchors (D against the
+    # Porter-Thomas CDF, from the prototype): a flat real vector has
+    # every y_i = 1, so D = F_chi1(1) = 0.6827; flat complex
+    # D = 1 - exp(-1) = 0.6321; a coordinate vector has D = 1 - 1/n.
+    # Both extremes sit at the Monte Carlo p-value floor 1/(nboot+1).
+    pt_rng = MersenneTwister(20261217)
+    rflat = porterThomasTest(ones(50); nboot = 400, rng = pt_rng)
+    @test rflat.statistic ≈ 0.682689492137086 atol = 1e-12
+    @test rflat.pvalue == 1 / 401
+    @test rflat.nboot == 400
+    @test porterThomasTest(ones(ComplexF64, 50); nboot = 400, rng = pt_rng).statistic ≈
+        1 - exp(-1) atol = 1e-12
+    rcoord = porterThomasTest([1.0; zeros(49)]; nboot = 400, rng = pt_rng)
+    @test rcoord.statistic ≈ 1 - 1 / 50 atol = 1e-12
+    @test rcoord.pvalue == 1 / 401
+    # Scale invariance and the matrix (per-column) form.
+    @test porterThomasTest(3.7 .* ones(50); nboot = 400, rng = pt_rng).statistic ≈
+        rflat.statistic
+    @test porterThomasTest(hcat(ones(50), [1.0; zeros(49)]); nboot = 400, rng = pt_rng) isa
+        Vector{<:NamedTuple}
+    @test_throws ArgumentError porterThomasTest(ones(7))
+    @test_throws ArgumentError porterThomasTest(zeros(50))
+    @test_throws ArgumentError porterThomasTest([ones(49); NaN])
+    @test_throws ArgumentError porterThomasTest(ones(50); nboot = 50)
+    # Seeded null calibration (bands from the phase-2 prototype, seed
+    # 20261217: mean p 0.47-0.51, rejection @0.05 in 0.037-0.060 over
+    # 300 outer reps at n=50/100): 100 Haar vectors at n=60, nboot=400
+    # — mean p-value near 1/2, rejection count at 0.05 in a generous
+    # band around the nominal 5.
+    ps = Float64[]
+    for _ in 1:100
+        push!(ps, porterThomasTest(randn(pt_rng, 60); nboot = 400, rng = pt_rng).pvalue)
+    end
+    @test 0.35 < mean(ps) < 0.65
+    @test count(<(0.05), ps) <= 12
+    psc = Float64[]
+    for _ in 1:100
+        push!(psc, porterThomasTest(randn(pt_rng, ComplexF64, 60); nboot = 400, rng = pt_rng).pvalue)
+    end
+    @test 0.35 < mean(psc) < 0.65
+    @test count(<(0.05), psc) <= 12
+    # Power anchor: vectors supported on half their coordinates
+    # rejected at rate 1.00 in the prototype.
+    ph = Float64[]
+    for _ in 1:20
+        v = randn(pt_rng, 60); v[31:60] .= 0
+        push!(ph, porterThomasTest(v; nboot = 400, rng = pt_rng).pvalue)
+    end
+    @test count(<(0.05), ph) >= 18
     A = randHermitian(6)
     R = Resolvent(A)
     @test R(0.5 + 0.1im) * (A - (0.5 + 0.1im) * I) ≈ I atol = 1e-8

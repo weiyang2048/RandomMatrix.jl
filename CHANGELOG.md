@@ -12,6 +12,21 @@ user triggers Registrator.
 
 ### Added
 
+- `porterThomasTest(v)` / `porterThomasTest(V)`: Porter–Thomas
+  goodness-of-fit test of an eigenvector's components in
+  `src/Spacing.jl` — the Kolmogorov–Smirnov distance between the
+  empirical CDF of the rescaled components ``y_i = n w_i`` and the
+  Porter–Thomas law (``\chi^2_1`` real, ``\mathrm{Exp}(1)``
+  complex), per vector or per matrix column, returning
+  `(statistic, pvalue, nboot)`. The p-value is Monte Carlo (Haar
+  replicates), not the textbook KS p-value: calibration-first —
+  the iid KS p-value is badly conservative under the norm
+  constraint (mean p 0.63 real / 0.67 complex, rejection 0.01 at
+  the nominal 0.05 level), while the Monte Carlo p-value is
+  uniform under the null (mean p 0.47–0.51, rejection @0.05 in
+  0.037–0.060 over 300 outer reps at `n = 50, 100`, real and
+  complex) and rejects half-supported vectors at rate 1.00.
+  Sources: Porter & Thomas (1956); Mirlin (2000).
 - `renyiParticipationEntropy(v, q)` / `renyiParticipationEntropy(V, q)`:
   the Rényi participation spectrum in `src/Spacing.jl` —
   ``S_q = \log \sum_i w_i^q / (1 - q)`` over the weights

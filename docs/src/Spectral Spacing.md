@@ -149,6 +149,29 @@ F = eigen((A = randn(MersenneTwister(42), 60, 60); (A + A') / 2))
 round.(renyiParticipationEntropy(F.vectors, 2)[1:3], digits=4)   # S_2 = −log IPR, near log(62/3) ≈ 3.03
 ```
 
+The moment diagnostics above summarize the component weights; the
+Porter–Thomas test checks the component *distribution* itself. For
+an extended (Haar) eigenvector the rescaled components
+$y_i = n |v_i|^2$ follow the Porter–Thomas law — $\chi^2_1$ in the
+real case, $\mathrm{Exp}(1)$ in the complex case — so a
+Kolmogorov–Smirnov distance between their empirical CDF and that
+law, with a Monte Carlo p-value (the textbook KS p-value is badly
+conservative here, because the components are weakly dependent
+through $\sum_i w_i = 1$; the docstring records the calibration),
+tests the shape the moments can miss. It complements the IPR:
+powerful against shape changes affecting many components, weak
+against a single large component, which the IPR catches directly.
+
+```@docs
+porterThomasTest
+```
+
+```@example
+using RandomMatrix, LinearAlgebra, Random
+F = eigen((A = randn(MersenneTwister(42), 60, 60); (A + A') / 2))
+porterThomasTest(F.vectors[:, 1]; rng=MersenneTwister(7))   # a GOE eigenvector: p not small
+```
+
 
 ## Spectral form factor
 
